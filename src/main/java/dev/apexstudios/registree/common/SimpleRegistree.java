@@ -12,7 +12,6 @@ import dev.apexstudios.registree.api.holder.DeferredBlockEntity;
 import dev.apexstudios.registree.api.holder.DeferredDataComponent;
 import dev.apexstudios.registree.api.holder.DeferredEntity;
 import dev.apexstudios.registree.api.holder.DeferredFluid;
-import dev.apexstudios.registree.api.holder.DeferredFluidType;
 import dev.apexstudios.registree.api.holder.DeferredItem;
 import dev.apexstudios.registree.api.holder.DeferredMenu;
 import dev.apexstudios.registree.api.holder.DeferredParticleType;
@@ -25,9 +24,6 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
-import net.minecraft.client.gui.screens.MenuScreens;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.MenuAccess;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
@@ -60,8 +56,6 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
-import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.network.IContainerFactory;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.RegisterEvent;
@@ -184,13 +178,6 @@ public class SimpleRegistree implements Registree {
             throw new IllegalStateException("Duplicate registration: " + registryName + " in registry: " + namespace + '#' + registryType.identifier());
 
         return registryKey(registryType, registryName);
-    }
-
-    @Override
-    public final <TMenu extends AbstractContainerMenu, TScreen extends Screen & MenuAccess<TMenu>> DeferredMenu<TMenu> registerMenu(String registryName, MenuType.MenuSupplier<TMenu> factory, Supplier<Supplier<MenuScreens.ScreenConstructor<TMenu, TScreen>>> screenFactory, FeatureFlagSet requiredFeatures) {
-        var holder = registerMenu(registryName, factory, requiredFeatures);
-        withEventBus(modBus -> modBus.addListener(EventPriority.LOW, RegisterMenuScreensEvent.class, event -> event.register(holder.value(), screenFactory.get().get())));
-        return holder;
     }
 
     // region: Finalize methods
@@ -537,82 +524,12 @@ public class SimpleRegistree implements Registree {
     }
 
     @Override
-    public final <TMenu extends AbstractContainerMenu, TScreen extends Screen & MenuAccess<TMenu>> DeferredMenu<TMenu> registerMenu(String registryName, MenuType.MenuSupplier<TMenu> factory, Supplier<Supplier<MenuScreens.ScreenConstructor<TMenu, TScreen>>> screenFactory, FeatureFlag requiredFeature, FeatureFlag... requiredFeatures) {
-        return Registree.super.registerMenu(registryName, factory, screenFactory, requiredFeature, requiredFeatures);
+    public final <TFluid extends Fluid> DeferredFluid<TFluid> registerFluid(String registryName, Function<Fluid.Properties, TFluid> factory, UnaryOperator<Fluid.Properties> propertiesModifier) {
+        return Registree.super.registerFluid(registryName, factory, propertiesModifier);
     }
 
     @Override
-    public final <TMenu extends AbstractContainerMenu, TScreen extends Screen & MenuAccess<TMenu>> DeferredMenu<TMenu> registerMenu(String registryName, MenuType.MenuSupplier<TMenu> factory, Supplier<Supplier<MenuScreens.ScreenConstructor<TMenu, TScreen>>> screenFactory, FeatureFlag requiredFeature) {
-        return Registree.super.registerMenu(registryName, factory, screenFactory, requiredFeature);
-    }
-
-    @Override
-    public final <TMenu extends AbstractContainerMenu, TScreen extends Screen & MenuAccess<TMenu>> DeferredMenu<TMenu> registerMenu(String registryName, MenuType.MenuSupplier<TMenu> factory, Supplier<Supplier<MenuScreens.ScreenConstructor<TMenu, TScreen>>> screenFactory) {
-        return Registree.super.registerMenu(registryName, factory, screenFactory);
-    }
-
-    @Override
-    public final <TMenu extends AbstractContainerMenu, TScreen extends Screen & MenuAccess<TMenu>> DeferredMenu<TMenu> registerMenu(String registryName, IContainerFactory<TMenu> factory, Supplier<Supplier<MenuScreens.ScreenConstructor<TMenu, TScreen>>> screenFactory, FeatureFlagSet requiredFeatures) {
-        return Registree.super.registerMenu(registryName, factory, screenFactory, requiredFeatures);
-    }
-
-    @Override
-    public final <TMenu extends AbstractContainerMenu, TScreen extends Screen & MenuAccess<TMenu>> DeferredMenu<TMenu> registerMenu(String registryName, IContainerFactory<TMenu> factory, Supplier<Supplier<MenuScreens.ScreenConstructor<TMenu, TScreen>>> screenFactory, FeatureFlag requiredFeature, FeatureFlag... requiredFeatures) {
-        return Registree.super.registerMenu(registryName, factory, screenFactory, requiredFeature, requiredFeatures);
-    }
-
-    @Override
-    public final <TMenu extends AbstractContainerMenu, TScreen extends Screen & MenuAccess<TMenu>> DeferredMenu<TMenu> registerMenu(String registryName, IContainerFactory<TMenu> factory, Supplier<Supplier<MenuScreens.ScreenConstructor<TMenu, TScreen>>> screenFactory, FeatureFlag requiredFeature) {
-        return Registree.super.registerMenu(registryName, factory, screenFactory, requiredFeature);
-    }
-
-    @Override
-    public final <TMenu extends AbstractContainerMenu, TScreen extends Screen & MenuAccess<TMenu>> DeferredMenu<TMenu> registerMenu(String registryName, IContainerFactory<TMenu> factory, Supplier<Supplier<MenuScreens.ScreenConstructor<TMenu, TScreen>>> screenFactory) {
-        return Registree.super.registerMenu(registryName, factory, screenFactory);
-    }
-
-    @Override
-    public final <TFluidType extends FluidType> DeferredFluidType<TFluidType> registerFluidType(String registryName, Function<FluidType.Properties, TFluidType> factory, Supplier<FluidType.Properties> propertiesFactory) {
-        return Registree.super.registerFluidType(registryName, factory, propertiesFactory);
-    }
-
-    @Override
-    public final <TFluidType extends FluidType> DeferredFluidType<TFluidType> registerFluidType(String registryName, Function<FluidType.Properties, TFluidType> factory, UnaryOperator<FluidType.Properties> propertiesMutator) {
-        return Registree.super.registerFluidType(registryName, factory, propertiesMutator);
-    }
-
-    @Override
-    public final <TFluidType extends FluidType> DeferredFluidType<TFluidType> registerFluidType(String registryName, Function<FluidType.Properties, TFluidType> factory, FluidType.Properties properties) {
-        return Registree.super.registerFluidType(registryName, factory, properties);
-    }
-
-    @Override
-    public final <TFluidType extends FluidType> DeferredFluidType<TFluidType> registerFluidType(String registryName, Function<FluidType.Properties, TFluidType> factory) {
-        return Registree.super.registerFluidType(registryName, factory);
-    }
-
-    @Override
-    public final DeferredFluidType<FluidType> registerSimpleFluidType(String registryName, Supplier<FluidType.Properties> propertiesFactory) {
-        return Registree.super.registerSimpleFluidType(registryName, propertiesFactory);
-    }
-
-    @Override
-    public final DeferredFluidType<FluidType> registerSimpleFluidType(String registryName, UnaryOperator<FluidType.Properties> propertiesMutator) {
-        return Registree.super.registerSimpleFluidType(registryName, propertiesMutator);
-    }
-
-    @Override
-    public final DeferredFluidType<FluidType> registerSimpleFluidType(String registryName, FluidType.Properties properties) {
-        return Registree.super.registerSimpleFluidType(registryName, properties);
-    }
-
-    @Override
-    public final DeferredFluidType<FluidType> registerSimpleFluidType(String registryName) {
-        return Registree.super.registerSimpleFluidType(registryName);
-    }
-
-    @Override
-    public final <TFluid extends Fluid> DeferredFluid<TFluid> registerFluid(String registryName, Supplier<TFluid> factory) {
+    public final <TFluid extends Fluid> DeferredFluid<TFluid> registerFluid(String registryName, Function<Fluid.Properties, TFluid> factory) {
         return Registree.super.registerFluid(registryName, factory);
     }
 

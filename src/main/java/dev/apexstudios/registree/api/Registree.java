@@ -1,9 +1,6 @@
 package dev.apexstudios.registree.api;
 
 import com.mojang.brigadier.Command;
-import com.mojang.brigadier.arguments.ArgumentType;
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.Lifecycle;
 import com.mojang.serialization.MapCodec;
@@ -14,7 +11,6 @@ import dev.apexstudios.registree.api.holder.DeferredBlockEntity;
 import dev.apexstudios.registree.api.holder.DeferredDataComponent;
 import dev.apexstudios.registree.api.holder.DeferredEntity;
 import dev.apexstudios.registree.api.holder.DeferredFluid;
-import dev.apexstudios.registree.api.holder.DeferredFluidType;
 import dev.apexstudios.registree.api.holder.DeferredGameRule;
 import dev.apexstudios.registree.api.holder.DeferredItem;
 import dev.apexstudios.registree.api.holder.DeferredMenu;
@@ -31,15 +27,17 @@ import java.util.function.ToIntFunction;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import net.minecraft.client.gui.screens.MenuScreens;
-import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.advancements.predicates.MinMaxBounds;
+import net.minecraft.commands.arguments.BooleanArgument;
+import net.minecraft.commands.arguments.IntegerArgument;
+import net.minecraft.commands.arguments.SerializableArgument;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderOwner;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.dispenser.DispenseBehaviorIds;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.SimpleParticleType;
@@ -79,7 +77,6 @@ import net.minecraft.world.level.material.Fluid;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.attachment.IAttachmentHolder;
-import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.network.IContainerFactory;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
@@ -264,7 +261,7 @@ public interface Registree {
     /// @return The {@link ApexDeferredHolder} holding the enqueued registration
     /// @see #registerForHolder(ResourceKey, String, Function, Function)
     default <TRegistry, TElement extends TRegistry> ApexDeferredHolder<TRegistry, TElement> registerForHolder(ResourceKey<? extends Registry<TRegistry>> registryType, String registryName, Function<Identifier, ? extends TRegistry> factory) {
-        return registerForHolder(registryType, registryName, factory, ApexDeferredHolder::new);
+        return registerForHolder(registryType, registryName, factory, registryKey -> new ApexDeferredHolder<>(registryType, registryKey));
     }
 
     /// Enqueues a new registration for the given registry type, name and factory
@@ -555,7 +552,7 @@ public interface Registree {
     /// @return The {@link DeferredItem} holding the enqueued {@link SpawnEggItem} registration
     /// @see #registerItem(String, Function, Supplier)
     default DeferredItem<SpawnEggItem> registerSpawnEggItem(DeferredHolder<EntityType<?>, EntityType<?>> entityType, Supplier<Item.Properties> propertiesFactory) {
-        return registerItem(entityType.getId().getPath() + "_spawn_egg", properties -> new SpawnEggItem(properties.spawnEgg(entityType.value())), propertiesFactory);
+        return registerItem(entityType.getId().getPath() + "_spawn_egg", properties -> new SpawnEggItem(properties.spawns(entityType.value()).dispensed(DispenseBehaviorIds.SPAWN_EGG)), propertiesFactory);
     }
 
     /// Enqueues a new {@link SpawnEggItem} registration for the given registry name
@@ -699,150 +696,6 @@ public interface Registree {
     default <TMenu extends AbstractContainerMenu> DeferredMenu<TMenu> registerMenu(String registryName, IContainerFactory<TMenu> factory) {
         return registerMenu(registryName, factory, FeatureFlags.VANILLA_SET);
     }
-
-    /// Enqueues a new {@link MenuType} registration for the given registry name
-    ///
-    /// Additionally enqueues registration for the given screen factory
-    ///
-    /// @return The {@link DeferredMenu} holding the enqueued {@link MenuType} registration
-    /// @see #registerMenu(String, MenuType.MenuSupplier, FeatureFlag)
-    <TMenu extends AbstractContainerMenu, TScreen extends Screen & MenuAccess<TMenu>> DeferredMenu<TMenu> registerMenu(String registryName, MenuType.MenuSupplier<TMenu> factory, Supplier<Supplier<MenuScreens.ScreenConstructor<TMenu, TScreen>>> screenFactory, FeatureFlagSet requiredFeatures);
-
-    /// Enqueues a new {@link MenuType} registration for the given registry name
-    ///
-    /// Additionally enqueues registration for the given screen factory
-    ///
-    /// @return The {@link DeferredMenu} holding the enqueued {@link MenuType} registration
-    /// @see #registerMenu(String, MenuType.MenuSupplier, Supplier, FeatureFlagSet)
-    default <TMenu extends AbstractContainerMenu, TScreen extends Screen & MenuAccess<TMenu>> DeferredMenu<TMenu> registerMenu(String registryName, MenuType.MenuSupplier<TMenu> factory, Supplier<Supplier<MenuScreens.ScreenConstructor<TMenu, TScreen>>> screenFactory, FeatureFlag requiredFeature, FeatureFlag... requiredFeatures) {
-        return registerMenu(registryName, factory, screenFactory, FeatureFlagSet.of(requiredFeature, requiredFeatures));
-    }
-
-    /// Enqueues a new {@link MenuType} registration for the given registry name
-    ///
-    /// Additionally enqueues registration for the given screen factory
-    ///
-    /// @return The {@link DeferredMenu} holding the enqueued {@link MenuType} registration
-    /// @see #registerMenu(String, MenuType.MenuSupplier, Supplier, FeatureFlagSet)
-    default <TMenu extends AbstractContainerMenu, TScreen extends Screen & MenuAccess<TMenu>> DeferredMenu<TMenu> registerMenu(String registryName, MenuType.MenuSupplier<TMenu> factory, Supplier<Supplier<MenuScreens.ScreenConstructor<TMenu, TScreen>>> screenFactory, FeatureFlag requiredFeature) {
-        return registerMenu(registryName, factory, screenFactory, FeatureFlagSet.of(requiredFeature));
-    }
-
-    /// Enqueues a new {@link MenuType} registration for the given registry name
-    ///
-    /// Additionally enqueues registration for the given screen factory
-    ///
-    /// @return The {@link DeferredMenu} holding the enqueued {@link MenuType} registration
-    /// @see #registerMenu(String, MenuType.MenuSupplier, Supplier, FeatureFlagSet)
-    default <TMenu extends AbstractContainerMenu, TScreen extends Screen & MenuAccess<TMenu>> DeferredMenu<TMenu> registerMenu(String registryName, MenuType.MenuSupplier<TMenu> factory, Supplier<Supplier<MenuScreens.ScreenConstructor<TMenu, TScreen>>> screenFactory) {
-        return registerMenu(registryName, factory, screenFactory, FeatureFlags.VANILLA_SET);
-    }
-
-    /// Enqueues a new {@link MenuType} registration for the given registry name
-    ///
-    /// Additionally enqueues registration for the given screen factory
-    ///
-    /// @return The {@link DeferredMenu} holding the enqueued {@link MenuType} registration
-    /// @see #registerMenu(String, MenuType.MenuSupplier, Supplier, FeatureFlagSet)
-    default <TMenu extends AbstractContainerMenu, TScreen extends Screen & MenuAccess<TMenu>> DeferredMenu<TMenu> registerMenu(String registryName, IContainerFactory<TMenu> factory, Supplier<Supplier<MenuScreens.ScreenConstructor<TMenu, TScreen>>> screenFactory, FeatureFlagSet requiredFeatures) {
-        return registerMenu(registryName, (MenuType.MenuSupplier<TMenu>) factory, screenFactory, requiredFeatures);
-    }
-
-    /// Enqueues a new {@link MenuType} registration for the given registry name
-    ///
-    /// Additionally enqueues registration for the given screen factory
-    ///
-    /// @return The {@link DeferredMenu} holding the enqueued {@link MenuType} registration
-    /// @see #registerMenu(String, MenuType.MenuSupplier, Supplier, FeatureFlagSet)
-    default <TMenu extends AbstractContainerMenu, TScreen extends Screen & MenuAccess<TMenu>> DeferredMenu<TMenu> registerMenu(String registryName, IContainerFactory<TMenu> factory, Supplier<Supplier<MenuScreens.ScreenConstructor<TMenu, TScreen>>> screenFactory, FeatureFlag requiredFeature, FeatureFlag... requiredFeatures) {
-        return registerMenu(registryName, factory, screenFactory, FeatureFlagSet.of(requiredFeature, requiredFeatures));
-    }
-
-    /// Enqueues a new {@link MenuType} registration for the given registry name
-    ///
-    /// Additionally enqueues registration for the given screen factory
-    ///
-    /// @return The {@link DeferredMenu} holding the enqueued {@link MenuType} registration
-    /// @see #registerMenu(String, MenuType.MenuSupplier, Supplier, FeatureFlagSet)
-    default <TMenu extends AbstractContainerMenu, TScreen extends Screen & MenuAccess<TMenu>> DeferredMenu<TMenu> registerMenu(String registryName, IContainerFactory<TMenu> factory, Supplier<Supplier<MenuScreens.ScreenConstructor<TMenu, TScreen>>> screenFactory, FeatureFlag requiredFeature) {
-        return registerMenu(registryName, factory, screenFactory, FeatureFlagSet.of(requiredFeature));
-    }
-
-    /// Enqueues a new {@link MenuType} registration for the given registry name
-    ///
-    /// Additionally enqueues registration for the given screen factory
-    ///
-    /// @return The {@link DeferredMenu} holding the enqueued {@link MenuType} registration
-    /// @see #registerMenu(String, MenuType.MenuSupplier, Supplier, FeatureFlagSet)
-    default <TMenu extends AbstractContainerMenu, TScreen extends Screen & MenuAccess<TMenu>> DeferredMenu<TMenu> registerMenu(String registryName, IContainerFactory<TMenu> factory, Supplier<Supplier<MenuScreens.ScreenConstructor<TMenu, TScreen>>> screenFactory) {
-        return registerMenu(registryName, factory, screenFactory, FeatureFlags.VANILLA_SET);
-    }
-    // endregion
-
-    // region: FluidType
-    /// Enqueues a new {@link FluidType} registration for the given registry name
-    ///
-    /// @return The {@link DeferredFluidType} holding the enqueued {@link FluidType} registration
-    /// @see #registerForHolder(ResourceKey, String, Function, Function)
-    default <TFluidType extends FluidType> DeferredFluidType<TFluidType> registerFluidType(String registryName, Function<FluidType.Properties, TFluidType> factory, Supplier<FluidType.Properties> propertiesFactory) {
-        return registerForHolder(NeoForgeRegistries.Keys.FLUID_TYPES, registryName, $ -> factory.apply(propertiesFactory.get()), DeferredFluidType::new);
-    }
-
-    /// Enqueues a new {@link FluidType} registration for the given registry name
-    ///
-    /// @return The {@link DeferredFluidType} holding the enqueued {@link FluidType} registration
-    /// @see #registerFluidType(String, Function, Supplier)
-    default <TFluidType extends FluidType> DeferredFluidType<TFluidType> registerFluidType(String registryName, Function<FluidType.Properties, TFluidType> factory, UnaryOperator<FluidType.Properties> propertiesMutator) {
-        return registerFluidType(registryName, factory, () -> propertiesMutator.apply(FluidType.Properties.create()));
-    }
-
-    /// Enqueues a new {@link FluidType} registration for the given registry name
-    ///
-    /// @return The {@link DeferredFluidType} holding the enqueued {@link FluidType} registration
-    /// @see #registerFluidType(String, Function, Supplier)
-    default <TFluidType extends FluidType> DeferredFluidType<TFluidType> registerFluidType(String registryName, Function<FluidType.Properties, TFluidType> factory, FluidType.Properties properties) {
-        return registerFluidType(registryName, factory, () -> properties);
-    }
-
-    /// Enqueues a new {@link FluidType} registration for the given registry name
-    ///
-    /// @return The {@link DeferredFluidType} holding the enqueued {@link FluidType} registration
-    /// @see #registerFluidType(String, Function, Supplier)
-    default <TFluidType extends FluidType> DeferredFluidType<TFluidType> registerFluidType(String registryName, Function<FluidType.Properties, TFluidType> factory) {
-        return registerFluidType(registryName, factory, FluidType.Properties::create);
-    }
-
-    /// Enqueues a new {@link FluidType} registration for the given registry name
-    ///
-    /// @return The {@link DeferredFluidType} holding the enqueued {@link FluidType} registration
-    /// @see #registerFluidType(String, Function, Supplier)
-    default DeferredFluidType<FluidType> registerSimpleFluidType(String registryName, Supplier<FluidType.Properties> propertiesFactory) {
-        return registerFluidType(registryName, FluidType::new, propertiesFactory);
-    }
-
-    /// Enqueues a new {@link FluidType} registration for the given registry name
-    ///
-    /// @return The {@link DeferredFluidType} holding the enqueued {@link FluidType} registration
-    /// @see #registerFluidType(String, Function, Supplier)
-    default DeferredFluidType<FluidType> registerSimpleFluidType(String registryName, UnaryOperator<FluidType.Properties> propertiesMutator) {
-        return registerSimpleFluidType(registryName, () -> propertiesMutator.apply(FluidType.Properties.create()));
-    }
-
-    /// Enqueues a new {@link FluidType} registration for the given registry name
-    ///
-    /// @return The {@link DeferredFluidType} holding the enqueued {@link FluidType} registration
-    /// @see #registerFluidType(String, Function, Supplier)
-    default DeferredFluidType<FluidType> registerSimpleFluidType(String registryName, FluidType.Properties properties) {
-        return registerSimpleFluidType(registryName, () -> properties);
-    }
-
-    /// Enqueues a new {@link FluidType} registration for the given registry name
-    ///
-    /// @return The {@link DeferredFluidType} holding the enqueued {@link FluidType} registration
-    /// @see #registerFluidType(String, Function, Supplier)
-    default DeferredFluidType<FluidType> registerSimpleFluidType(String registryName) {
-        return registerSimpleFluidType(registryName, FluidType.Properties::create);
-    }
     // endregion
 
     // region: Fluid
@@ -850,8 +703,16 @@ public interface Registree {
     ///
     /// @return The {@link DeferredFluid} holding the enqueued {@link Fluid} registration
     /// @see #registerForHolder(ResourceKey, String, Supplier, Function)
-    default <TFluid extends Fluid> DeferredFluid<TFluid> registerFluid(String registryName, Supplier<TFluid> factory) {
-        return registerForHolder(Registries.FLUID, registryName, factory, DeferredFluid::new);
+    default <TFluid extends Fluid> DeferredFluid<TFluid> registerFluid(String registryName, Function<Fluid.Properties, TFluid> factory, UnaryOperator<Fluid.Properties> propertiesModifier) {
+        return registerForHolder(Registries.FLUID, registryName, () -> factory.apply(propertiesModifier.apply(Fluid.Properties.of())), DeferredFluid::new);
+    }
+
+    /// Enqueues a new {@link Fluid} registration for the given registry name
+    ///
+    /// @return The {@link DeferredFluid} holding the enqueued {@link Fluid} registration
+    /// @see #registerFluid(String, Function, UnaryOperator)
+    default <TFluid extends Fluid> DeferredFluid<TFluid> registerFluid(String registryName, Function<Fluid.Properties, TFluid> factory) {
+        return registerFluid(registryName, factory, UnaryOperator.identity());
     }
     // endregion
 
@@ -905,15 +766,15 @@ public interface Registree {
     /// Registers a new {@link GameRule} for the given registry name and type
     ///
     /// @return The {@link DeferredGameRule} holding the enqueued {@link GameRule} registration
-    default <TValue> DeferredGameRule<TValue> registerGameRule(String registryName, GameRuleCategory category, GameRuleType ruleType, ArgumentType<TValue> argumentType, Codec<TValue> codec, TValue defaultValue, FeatureFlagSet requiredFeatures, GameRules.VisitorCaller<TValue> visitor, ToIntFunction<TValue> commandResult) {
+    default <TValue> DeferredGameRule<TValue> registerGameRule(String registryName, GameRuleCategory category, GameRuleType ruleType, SerializableArgument.ContextFree<TValue> argumentType, Codec<TValue> codec, TValue defaultValue, FeatureFlagSet requiredFeatures, GameRules.VisitorCaller<TValue> visitor, ToIntFunction<TValue> commandResult) {
         return registerForHolder(Registries.GAME_RULE, registryName, () -> new GameRule<>(category, ruleType, argumentType, visitor, codec, commandResult, defaultValue, requiredFeatures), DeferredGameRule::new);
     }
 
     /// Registers a new {@link GameRule} for the given registry name and type
     ///
     /// @return The {@link DeferredGameRule} holding the enqueued {@link GameRule} registration
-    /// @see #registerGameRule(String, GameRuleCategory, GameRuleType, ArgumentType, Codec, Object, FeatureFlagSet, GameRules.VisitorCaller, ToIntFunction)
-    default <TValue> DeferredGameRule<TValue> registerGameRule(String registryName, GameRuleCategory category, GameRuleType ruleType, ArgumentType<TValue> argumentType, Codec<TValue> codec, TValue defaultValue, GameRules.VisitorCaller<TValue> visitor, ToIntFunction<TValue> commandResult) {
+    /// @see #registerGameRule(String, GameRuleCategory, GameRuleType, SerializableArgument.ContextFree, Codec, Object, FeatureFlagSet, GameRules.VisitorCaller, ToIntFunction)
+    default <TValue> DeferredGameRule<TValue> registerGameRule(String registryName, GameRuleCategory category, GameRuleType ruleType, SerializableArgument.ContextFree<TValue> argumentType, Codec<TValue> codec, TValue defaultValue, GameRules.VisitorCaller<TValue> visitor, ToIntFunction<TValue> commandResult) {
         return registerGameRule(registryName, category, ruleType, argumentType, codec, defaultValue, FeatureFlags.DEFAULT_FLAGS, visitor, commandResult);
     }
 
@@ -921,9 +782,9 @@ public interface Registree {
     /// Registers a new {@link GameRule} for the given registry name and type
     ///
     /// @return The {@link DeferredGameRule} holding the enqueued {@link GameRule} registration
-    /// @see #registerGameRule(String, GameRuleCategory, GameRuleType, ArgumentType, Codec, Object, FeatureFlagSet, GameRules.VisitorCaller, ToIntFunction)
+    /// @see #registerGameRule(String, GameRuleCategory, GameRuleType, SerializableArgument.ContextFree, Codec, Object, FeatureFlagSet, GameRules.VisitorCaller, ToIntFunction)
     default DeferredGameRule<Boolean> registerBooleanGameRule(String registryName, GameRuleCategory category, boolean defaultValue, FeatureFlagSet requiredFeatures) {
-        return registerGameRule(registryName, category, GameRuleType.BOOL, BoolArgumentType.bool(), Codec.BOOL, defaultValue, requiredFeatures, GameRuleTypeVisitor::visitBoolean, value -> value ? Command.SINGLE_SUCCESS : 0);
+        return registerGameRule(registryName, category, GameRuleType.BOOL, BooleanArgument.INSTANCE, Codec.BOOL, defaultValue, requiredFeatures, GameRuleTypeVisitor::visitBoolean, value -> value ? Command.SINGLE_SUCCESS : 0);
     }
 
     /// Registers a new {@link GameRule} for the given registry name and type
@@ -955,9 +816,9 @@ public interface Registree {
     /// Registers a new {@link GameRule} for the given registry name and type
     ///
     /// @return The {@link DeferredGameRule} holding the enqueued {@link GameRule} registration
-    /// @see #registerGameRule(String, GameRuleCategory, GameRuleType, ArgumentType, Codec, Object, FeatureFlagSet, GameRules.VisitorCaller, ToIntFunction)
+    /// @see #registerGameRule(String, GameRuleCategory, GameRuleType, SerializableArgument.ContextFree, Codec, Object, FeatureFlagSet, GameRules.VisitorCaller, ToIntFunction)
     default DeferredGameRule<Integer> registerIntegerGameRule(String registryName, GameRuleCategory category, int defaultValue, int min, int max, FeatureFlagSet requiredFeatures) {
-        return registerGameRule(registryName, category, GameRuleType.INT, IntegerArgumentType.integer(min, max), Codec.intRange(min, max), defaultValue, requiredFeatures, GameRuleTypeVisitor::visitInteger, value -> value);
+        return registerGameRule(registryName, category, GameRuleType.INT, new IntegerArgument(MinMaxBounds.Bounds.between(min, max)), Codec.intRange(min, max), defaultValue, requiredFeatures, GameRuleTypeVisitor::visitInteger, value -> value);
     }
 
     /// Registers a new {@link GameRule} for the given registry name and type
