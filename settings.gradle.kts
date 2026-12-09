@@ -19,7 +19,7 @@ pluginManagement {
 
 dependencyResolutionManagement {
     versionCatalogs.create("libs") {
-        version("neoforge", "26.4.0.17-beta-pr-3799-pr-fix-client-defreg")
+        version("neoforge", "26.4.0.4-beta")
     }
 }
 
