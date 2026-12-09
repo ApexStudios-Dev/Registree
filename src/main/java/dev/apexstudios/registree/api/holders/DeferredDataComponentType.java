@@ -2,11 +2,10 @@ package dev.apexstudios.registree.api.holders;
 
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceKey;
-import net.neoforged.neoforge.registries.DeferredHolder;
+import net.minecraft.resources.Identifier;
 
-public class DeferredDataComponentType<TValue> extends DeferredHolder<DataComponentType<?>, DataComponentType<TValue>> {
-    public DeferredDataComponentType(ResourceKey<DataComponentType<?>> registryKey) {
-        super(Registries.DATA_COMPONENT_TYPE, registryKey);
+public class DeferredDataComponentType<TValue> extends ApexDeferredHolder<DataComponentType<?>, DataComponentType<TValue>> {
+    public DeferredDataComponentType(Identifier registryName) {
+        super(Registries.DATA_COMPONENT_TYPE, registryName);
     }
 }

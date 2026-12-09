@@ -9,14 +9,17 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.DevUtil;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModLoadingContext;
 import net.neoforged.neoforge.registries.RegisterEvent;
 import org.jetbrains.annotations.ApiStatus;
 
 @ApiStatus.Internal
 public final class RegistreeImpl implements Registree {
     private static final Map<String, Registree> REGISTRY = new ConcurrentHashMap<>();
+    private static final boolean IS_CI = Boolean.getBoolean("CI");
 
     private final String namespace;
     private final ModEventBusImpl modBus = new ModEventBusImpl();
@@ -101,5 +104,13 @@ public final class RegistreeImpl implements Registree {
 
     public static <TRegistry> void register(Registree registree, ResourceKey<? extends Registry<TRegistry>> registryType, String identifier, RegistrationFactory<TRegistry, ? extends TRegistry> factory) {
         ((RegistrarImpl<TRegistry>) registree.registrar(registryType)).register(identifier, factory);
+
+        if(DevUtil.IS_RUNNING_IN_IDE || IS_CI) {
+            var activeMod = ModLoadingContext.get().getActiveNamespace();
+
+            if(!registree.namespace().equals(activeMod)) {
+                throw new IllegalStateException("Registering entry across namespaces, is this intentional? " + activeMod + " != " + registree.namespace() + " (" + registryType.identifier() + ": " + identifier + ')');
+            }
+        }
     }
 }

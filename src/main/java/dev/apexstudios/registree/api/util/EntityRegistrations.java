@@ -9,8 +9,13 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 
 public interface EntityRegistrations {
-    @SuppressWarnings("NullableProblems")
-    static <TEntity extends Entity> DeferredEntityType<TEntity> register(Registree registree, String identifier, EntityType.EntityFactory<TEntity> factory, MobCategory category, UnaryOperator<EntityType.Builder<TEntity>> properties) {
+    static <TEntity extends Entity> DeferredEntityType<TEntity> register(
+            Registree registree,
+            String identifier,
+            EntityType.EntityFactory<TEntity> factory,
+            MobCategory category,
+            UnaryOperator<EntityType.Builder<TEntity>> properties
+    ) {
         return Registrations.registerForHolder(
                 registree,
                 Registries.ENTITY_TYPE,
@@ -20,7 +25,12 @@ public interface EntityRegistrations {
         );
     }
 
-    static <TEntity extends Entity> DeferredEntityType<TEntity> register(Registree registree, String identifier, EntityType.EntityFactory<TEntity> factory, MobCategory category) {
+    static <TEntity extends Entity> DeferredEntityType<TEntity> register(
+            Registree registree,
+            String identifier,
+            EntityType.EntityFactory<TEntity> factory,
+            MobCategory category
+    ) {
         return register(registree, identifier, factory, category, UnaryOperator.identity());
     }
 }

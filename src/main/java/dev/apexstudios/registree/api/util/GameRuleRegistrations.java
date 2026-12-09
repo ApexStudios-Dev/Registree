@@ -18,18 +18,27 @@ import net.minecraft.world.level.gamerules.GameRuleType;
 import net.minecraft.world.level.gamerules.GameRuleTypeVisitor;
 
 public interface GameRuleRegistrations {
-    static <TProperties extends AbstractProperties<TProperties, TValue>, TValue> DeferredGameRule<TValue> register(Registree registree, String identifier, Supplier<TProperties> propertiesFactory, UnaryOperator<TProperties> propertiesModifier) {
+    static <TProperties extends AbstractProperties<TProperties, TValue>, TValue> DeferredGameRule<TValue> register(
+            Registree registree,
+            String identifier,
+            Supplier<TProperties> propertiesFactory,
+            UnaryOperator<TProperties> propertiesModifier
+    ) {
         return Registrations.registerForHolder(
                 registree,
                 Registries.GAME_RULE,
                 identifier,
-                () -> propertiesModifier.andThen(AbstractProperties::build)
+                _ -> propertiesModifier.andThen(AbstractProperties::build)
                         .apply(propertiesFactory.get()),
                 DeferredGameRule::new
         );
     }
 
-    static DeferredGameRule<Boolean> registerBoolean(Registree registree, String identifier, UnaryOperator<BooleanProperties> properties) {
+    static DeferredGameRule<Boolean> registerBoolean(
+            Registree registree,
+            String identifier,
+            UnaryOperator<BooleanProperties> properties
+    ) {
         return register(registree, identifier, BooleanProperties::new, properties);
     }
 
@@ -37,7 +46,11 @@ public interface GameRuleRegistrations {
         return registerBoolean(registree, identifier, UnaryOperator.identity());
     }
 
-    static DeferredGameRule<Integer> registerInteger(Registree registree, String identifier, UnaryOperator<IntegerProperties> properties) {
+    static DeferredGameRule<Integer> registerInteger(
+            Registree registree,
+            String identifier,
+            UnaryOperator<IntegerProperties> properties
+    ) {
         return register(registree, identifier, IntegerProperties::new, properties);
     }
 

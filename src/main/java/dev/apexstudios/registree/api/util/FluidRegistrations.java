@@ -18,7 +18,7 @@ public interface FluidRegistrations {
                 registree,
                 Registries.FLUID,
                 identifier,
-                () -> factory.apply(propertiesModifier.apply(Fluid.Properties.of())),
+                _ -> factory.apply(propertiesModifier.apply(Fluid.Properties.of())),
                 DeferredFluid::new
         );
     }

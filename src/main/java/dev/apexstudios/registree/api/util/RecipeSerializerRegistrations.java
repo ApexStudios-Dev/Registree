@@ -10,7 +10,12 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 
 public interface RecipeSerializerRegistrations {
-    static <TRecipe extends Recipe<?>> DeferredRecipeSerializer<TRecipe> register(Registree registree, String identifier, MapCodec<TRecipe> mapCodec, StreamCodec<RegistryFriendlyByteBuf, TRecipe> streamCodec) {
+    static <TRecipe extends Recipe<?>> DeferredRecipeSerializer<TRecipe> register(
+            Registree registree,
+            String identifier,
+            MapCodec<TRecipe> mapCodec,
+            StreamCodec<RegistryFriendlyByteBuf, TRecipe> streamCodec
+    ) {
         return Registrations.registerForHolder(
                 registree,
                 Registries.RECIPE_SERIALIZER,
