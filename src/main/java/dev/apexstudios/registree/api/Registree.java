@@ -77,7 +77,7 @@ import net.minecraft.world.level.material.Fluid;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.attachment.IAttachmentHolder;
-import net.neoforged.neoforge.network.IContainerFactory;
+import net.neoforged.neoforge.network.ExtendedMenuSupplier;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.NeoForgeRegistries;
 import org.apache.commons.lang3.ArrayUtils;
@@ -669,7 +669,7 @@ public interface Registree {
     ///
     /// @return The {@link DeferredMenu} holding the enqueued {@link MenuType} registration
     /// @see #registerMenu(String, MenuType.MenuSupplier, FeatureFlag)
-    default <TMenu extends AbstractContainerMenu> DeferredMenu<TMenu> registerMenu(String registryName, IContainerFactory<TMenu> factory, FeatureFlagSet requiredFeatures) {
+    default <TMenu extends AbstractContainerMenu> DeferredMenu<TMenu> registerMenu(String registryName, ExtendedMenuSupplier<TMenu> factory, FeatureFlagSet requiredFeatures) {
         return registerMenu(registryName, (MenuType.MenuSupplier<TMenu>) factory, requiredFeatures);
     }
 
@@ -677,7 +677,7 @@ public interface Registree {
     ///
     /// @return The {@link DeferredMenu} holding the enqueued {@link MenuType} registration
     /// @see #registerMenu(String, MenuType.MenuSupplier, FeatureFlag)
-    default <TMenu extends AbstractContainerMenu> DeferredMenu<TMenu> registerMenu(String registryName, IContainerFactory<TMenu> factory, FeatureFlag requiredFeature, FeatureFlag... requiredFeatures) {
+    default <TMenu extends AbstractContainerMenu> DeferredMenu<TMenu> registerMenu(String registryName, ExtendedMenuSupplier<TMenu> factory, FeatureFlag requiredFeature, FeatureFlag... requiredFeatures) {
         return registerMenu(registryName, factory, FeatureFlagSet.of(requiredFeature, requiredFeatures));
     }
 
@@ -685,7 +685,7 @@ public interface Registree {
     ///
     /// @return The {@link DeferredMenu} holding the enqueued {@link MenuType} registration
     /// @see #registerMenu(String, MenuType.MenuSupplier, FeatureFlag)
-    default <TMenu extends AbstractContainerMenu> DeferredMenu<TMenu> registerMenu(String registryName, IContainerFactory<TMenu> factory, FeatureFlag requiredFeature) {
+    default <TMenu extends AbstractContainerMenu> DeferredMenu<TMenu> registerMenu(String registryName, ExtendedMenuSupplier<TMenu> factory, FeatureFlag requiredFeature) {
         return registerMenu(registryName, factory, FeatureFlagSet.of(requiredFeature));
     }
 
@@ -693,7 +693,7 @@ public interface Registree {
     ///
     /// @return The {@link DeferredMenu} holding the enqueued {@link MenuType} registration
     /// @see #registerMenu(String, MenuType.MenuSupplier, FeatureFlag)
-    default <TMenu extends AbstractContainerMenu> DeferredMenu<TMenu> registerMenu(String registryName, IContainerFactory<TMenu> factory) {
+    default <TMenu extends AbstractContainerMenu> DeferredMenu<TMenu> registerMenu(String registryName, ExtendedMenuSupplier<TMenu> factory) {
         return registerMenu(registryName, factory, FeatureFlags.VANILLA_SET);
     }
     // endregion

@@ -56,7 +56,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.Fluid;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.network.IContainerFactory;
+import net.neoforged.neoforge.network.ExtendedMenuSupplier;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.RegisterEvent;
 import org.apache.commons.lang3.function.Consumers;
@@ -504,22 +504,22 @@ public class SimpleRegistree implements Registree {
     }
 
     @Override
-    public final <TMenu extends AbstractContainerMenu> DeferredMenu<TMenu> registerMenu(String registryName, IContainerFactory<TMenu> factory, FeatureFlagSet requiredFeatures) {
+    public final <TMenu extends AbstractContainerMenu> DeferredMenu<TMenu> registerMenu(String registryName, ExtendedMenuSupplier<TMenu> factory, FeatureFlagSet requiredFeatures) {
         return Registree.super.registerMenu(registryName, factory, requiredFeatures);
     }
 
     @Override
-    public final <TMenu extends AbstractContainerMenu> DeferredMenu<TMenu> registerMenu(String registryName, IContainerFactory<TMenu> factory, FeatureFlag requiredFeature, FeatureFlag... requiredFeatures) {
+    public final <TMenu extends AbstractContainerMenu> DeferredMenu<TMenu> registerMenu(String registryName, ExtendedMenuSupplier<TMenu> factory, FeatureFlag requiredFeature, FeatureFlag... requiredFeatures) {
         return Registree.super.registerMenu(registryName, factory, requiredFeature, requiredFeatures);
     }
 
     @Override
-    public final <TMenu extends AbstractContainerMenu> DeferredMenu<TMenu> registerMenu(String registryName, IContainerFactory<TMenu> factory, FeatureFlag requiredFeature) {
+    public final <TMenu extends AbstractContainerMenu> DeferredMenu<TMenu> registerMenu(String registryName, ExtendedMenuSupplier<TMenu> factory, FeatureFlag requiredFeature) {
         return Registree.super.registerMenu(registryName, factory, requiredFeature);
     }
 
     @Override
-    public final <TMenu extends AbstractContainerMenu> DeferredMenu<TMenu> registerMenu(String registryName, IContainerFactory<TMenu> factory) {
+    public final <TMenu extends AbstractContainerMenu> DeferredMenu<TMenu> registerMenu(String registryName, ExtendedMenuSupplier<TMenu> factory) {
         return Registree.super.registerMenu(registryName, factory);
     }
 
