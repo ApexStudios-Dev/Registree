@@ -19,7 +19,7 @@ pluginManagement {
 
 dependencyResolutionManagement {
     versionCatalogs.create("libs") {
-        version("neoforge", "26.4.0.6-beta")
+        version("neoforge", "26.4.0.15-beta")
     }
 }
 
