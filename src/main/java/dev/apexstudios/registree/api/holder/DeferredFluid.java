@@ -1,18 +1,15 @@
 package dev.apexstudios.registree.api.holder;
 
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.FluidState;
+import net.neoforged.neoforge.fluids.FluidInstance;
 import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.FluidType;
 
 public final class DeferredFluid<TFluid extends Fluid> extends ApexDeferredHolder<Fluid, TFluid> {
     public DeferredFluid(ResourceKey<Fluid> registryKey) {
-        super(registryKey);
-    }
-
-    public boolean is(FluidType fluidType) {
-        return value().getFluidType() == fluidType;
+        super(Registries.FLUID, registryKey);
     }
 
     public boolean is(FluidState fluidState) {
@@ -28,6 +25,6 @@ public final class DeferredFluid<TFluid extends Fluid> extends ApexDeferredHolde
     }
 
     public FluidStack toStack() {
-        return toStack(FluidType.BUCKET_VOLUME);
+        return toStack(FluidInstance.BUCKET_VOLUME);
     }
 }
