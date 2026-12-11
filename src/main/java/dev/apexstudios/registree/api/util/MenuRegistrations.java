@@ -7,7 +7,7 @@ import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
-import net.neoforged.neoforge.network.IContainerFactory;
+import net.neoforged.neoforge.network.ExtendedMenuSupplier;
 
 public interface MenuRegistrations {
     static <TMenu extends AbstractContainerMenu> DeferredMenuType<TMenu> register(
@@ -36,7 +36,7 @@ public interface MenuRegistrations {
     static <TMenu extends AbstractContainerMenu> DeferredMenuType<TMenu> registerForExtraData(
             Registree registree,
             String identifier,
-            IContainerFactory<TMenu> factory,
+            ExtendedMenuSupplier<TMenu> factory,
             FeatureFlagSet requiredFeatures
     ) {
         return register(registree, identifier, factory, requiredFeatures);
@@ -45,7 +45,7 @@ public interface MenuRegistrations {
     static <TMenu extends AbstractContainerMenu> DeferredMenuType<TMenu> registerForExtraData(
             Registree registree,
             String identifier,
-            IContainerFactory<TMenu> factory
+            ExtendedMenuSupplier<TMenu> factory
     ) {
         return register(registree, identifier, factory);
     }
